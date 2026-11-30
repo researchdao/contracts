@@ -114,7 +114,7 @@ contract DisintermediatedGrants {
         emit ProposeGrant(grant);
     }
 
-    function proposeGrants(GrantProposal[] memory _grantProposals) external {
+    function proposeGrants(GrantProposal[] memory _grantProposals) external whenNotRetired onlyMultisig {
         for (uint16 i = 0; i < _grantProposals.length; i++) {
             proposeGrant(_grantProposals[i]);
         }

@@ -179,6 +179,27 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         dg.proposeGrants(proposals);
     }
 
+    function test_MultipleGrantProposals_EmptyBatchCannotBeSubmittedByNonMultisig() public {
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not the multisig"));
+        dg.proposeGrants(new DisintermediatedGrants.GrantProposal[](0));
+    }
+
+    function test_MultipleGrantProposals_FailIfContractHasRetired() public {
+        DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
+        _retire();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.proposeGrants(proposals);
+    }
+
+    function test_MultipleGrantProposals_EmptyBatchFailsIfContractHasRetired() public {
+        _retire();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.proposeGrants(new DisintermediatedGrants.GrantProposal[](0));
+    }
+
     function test_MultipleGrantProposals_CanBeCreatedByMultisig() public {
         DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
         uint256 grantCount = dg.grantCount();

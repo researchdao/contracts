@@ -50,9 +50,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
         assertFalse(handler.countDecreased());
     }
 
-    /// @dev Compares the contract's state before and after every call made once retired. The known
-    /// `proposeGrants([])` gap succeeds after retirement but changes nothing, so it does not trip this;
-    /// see DisintermediatedGrants.KnownIssues.t.sol.
+    /// @dev Compares the contract's state before and after every call made once retired.
     function invariant_NothingChangesStateAfterRetirement() public view {
         assertFalse(handler.stateChangedAfterRetirement());
     }
