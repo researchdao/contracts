@@ -22,6 +22,7 @@ contract Deploy is Script {
         console.log("Multisig address:", multisig);
         console.log("Maximum donation grace period (in blocks):", maxDonationGracePeriod);
 
+        // forge-lint: disable-next-line(unsafe-typecast) range checked in `validate`
         dg = new DisintermediatedGrants(multisig, uint32(maxDonationGracePeriod));
         vm.stopBroadcast();
 
