@@ -4,42 +4,84 @@ pragma solidity ^0.8.27;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
+/// @title Disintermediated grants
+/// @notice Directs donations to grant recipients without ever holding the funds: tokens move straight from the
+/// donor to the recipient.
+/// @dev Flow:
+/// 1. The multisig whitelists a donor.
+/// 2. The donor approves this contract to spend a token, then donates: a commitment amount and a grace period.
+///    Nothing is transferred.
+/// 3. The multisig proposes grants against the donation.
+/// 4. Once the grace period has passed since a proposal, anyone can disburse it, pulling the amount from the donor.
+///
+/// During the grace period, a donor can stop payment by reducing or revoking their allowance, or moving the tokens.
+///
+/// Limitations:
+/// - The commitment amount is checked when donating and emitted, but not stored or enforced. Grants are limited only
+///   by the donor's balance and allowance at disbursal time.
+/// - Grants never expire and can't be cancelled. A grant blocked by revoking the allowance becomes payable again as
+///   soon as the donor approves the same token, even for a new donation.
+/// - Grants drawing on the same donor's funds are paid first come, first served.
+/// - Retiring the contract strands every pending grant.
+/// - Only standard ERC20 tokens are supported. Fee-on-transfer and rebasing tokens are not.
+/// - Tokens sent to this contract directly can't be recovered.
 contract DisintermediatedGrants {
     using SafeERC20 for IERC20;
 
+    /// @notice The only account that can whitelist donors, propose grants and retire the contract.
     address public immutable multisig;
+    /// @notice The longest grace period, in seconds, a donor can choose.
     uint32 public immutable maxDonationGracePeriod;
 
+    /// @notice Whether the contract has been retired. Once retired, nothing can change any more.
     bool public retired;
 
+    /// @notice The number of donations made; also the ID the next donation will get.
     uint256 public donationCount = 0;
+    /// @notice The number of grants proposed; also the ID the next grant will get.
     uint256 public grantCount = 0;
 
     struct Donation {
+        /// The donor, who grants are paid from.
         address donor;
+        /// The ERC20 token grants are paid in.
         address token;
+        /// Seconds that must pass after a grant is proposed before it can be disbursed.
         uint32 gracePeriod;
     }
 
     struct Grant {
+        /// The donation the grant is paid from.
         uint256 donationId;
+        /// Who receives the grant.
         address recipient;
+        /// How many tokens the grant pays.
         uint256 amount;
+        /// Whether the grant has been paid.
         bool disbursed;
+        /// The timestamp the grant was proposed at.
         uint256 proposedAt;
     }
 
     struct GrantProposal {
+        /// The donation to pay the grant from.
         uint256 donationId;
+        /// Who receives the grant.
         address recipient;
+        /// How many tokens the grant pays.
         uint256 amount;
     }
 
+    /// @notice Whether an account may donate.
     mapping(address => bool) public donorWhitelisted;
+    /// @notice Donations by ID.
     mapping(uint256 => Donation) public donations;
+    /// @notice Grants by ID.
     mapping(uint256 => Grant) public grants;
 
+    /// @notice Emitted when the multisig whitelists `donor`.
     event WhitelistDonor(address indexed donor);
+    /// @notice Emitted when `donor` makes donation `donationId`. `commitmentAmount` is informational only.
     event Donate(
         uint256 indexed donationId,
         address indexed donor,
@@ -47,8 +89,11 @@ contract DisintermediatedGrants {
         uint256 commitmentAmount,
         uint32 gracePeriod
     );
+    /// @notice Emitted when the multisig proposes grant `grantId`, paying `amount` from donation `donationId`.
     event ProposeGrant(uint256 indexed grantId, uint256 indexed donationId, address indexed recipient, uint256 amount);
+    /// @notice Emitted when grant `grantId` is paid to `recipient`.
     event DisburseGrant(uint256 indexed grantId, uint256 indexed donationId, address indexed recipient, uint256 amount);
+    /// @notice Emitted when the multisig retires the contract.
     event Retire();
 
     error MultisigIsZeroAddress();
@@ -84,6 +129,9 @@ contract DisintermediatedGrants {
         _;
     }
 
+    /// @param _multisig The account that will administer the contract. Can't be the zero address.
+    /// @param _maxDonationGracePeriod The longest grace period, in seconds, a donor can choose. Zero allows only
+    /// donations whose grants are payable as soon as they're proposed.
     constructor(address _multisig, uint32 _maxDonationGracePeriod) {
         require(_multisig != address(0), MultisigIsZeroAddress());
         retired = false;
@@ -91,11 +139,21 @@ contract DisintermediatedGrants {
         maxDonationGracePeriod = _maxDonationGracePeriod;
     }
 
+    /// @notice Allows `_donor` to donate. Only the multisig can call this. Donors can't be removed.
     function whitelistDonor(address _donor) external whenNotRetired onlyMultisig {
         donorWhitelisted[_donor] = true;
         emit WhitelistDonor(_donor);
     }
 
+    /// @notice Registers a donation of `_token`, against which the multisig can then propose grants.
+    /// No tokens are transferred: grants are paid from the caller's balance, using their allowance to this
+    /// contract, when they're disbursed.
+    /// @dev The commitment is only checked against the caller's current balance and allowance, then emitted.
+    /// It isn't stored, so it doesn't limit the grants proposed against the donation.
+    /// @param _token The ERC20 token grants will be paid in.
+    /// @param _commitmentAmount How much the caller intends to give. Informational.
+    /// @param _gracePeriod Seconds after each grant proposal during which the caller can stop payment.
+    /// At most `maxDonationGracePeriod`.
     function donate(address _token, uint256 _commitmentAmount, uint32 _gracePeriod)
         external
         whenNotRetired
@@ -116,10 +174,13 @@ contract DisintermediatedGrants {
         emit Donate(donationId, msg.sender, _token, _commitmentAmount, _gracePeriod);
     }
 
+    /// @notice Rejects native token transfers: the contract never holds funds.
     receive() external payable {
         revert DepositsNotPermitted();
     }
 
+    /// @notice Proposes a grant paid from an existing donation. Only the multisig can call this.
+    /// @dev Nothing checks that the donor can cover the grant; that is only checked at disbursal.
     function proposeGrant(GrantProposal memory _grantProposal) public whenNotRetired onlyMultisig {
         require(_grantProposal.donationId < donationCount, DonationDoesNotExist());
         require(_grantProposal.recipient != address(0), RecipientIsZeroAddress());
@@ -137,12 +198,17 @@ contract DisintermediatedGrants {
         emit ProposeGrant(grantId, _grantProposal.donationId, _grantProposal.recipient, _grantProposal.amount);
     }
 
+    /// @notice Proposes several grants at once, all or nothing. Only the multisig can call this.
     function proposeGrants(GrantProposal[] memory _grantProposals) external whenNotRetired onlyMultisig {
         for (uint16 i = 0; i < _grantProposals.length; i++) {
             proposeGrant(_grantProposals[i]);
         }
     }
 
+    /// @notice Pays grant `_grantId` from its donor to its recipient, once the donation's grace period has passed
+    /// since the grant was proposed. Anyone can call this.
+    /// @dev Fails if the donor's balance or allowance can't cover the grant; the grant then stays payable, and can be
+    /// retried later.
     function disburseGrant(uint256 _grantId) external whenNotRetired {
         require(_grantId < grantCount, GrantDoesNotExist());
         Grant storage grant = grants[_grantId];
@@ -161,6 +227,8 @@ contract DisintermediatedGrants {
         IERC20(donation.token).safeTransferFrom(donation.donor, grant.recipient, grant.amount);
     }
 
+    /// @notice Permanently stops the contract: no more whitelisting, donations, proposals or disbursals. Pending
+    /// grants can never be paid. Only the multisig can call this.
     function retire() external whenNotRetired onlyMultisig {
         retired = true;
         emit Retire();
