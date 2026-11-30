@@ -181,7 +181,7 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
                 break;
             }
         }
-        (,, uint256 amount,,) = dg.grants(grantId);
+        (, uint256 amount,,,) = dg.grants(grantId);
         try dg.disburseGrant(grantId) {
             disbursalsPerGrant[grantId] += 1;
             totalDisbursed += amount;

@@ -50,17 +50,18 @@ contract DisintermediatedGrants {
         uint32 gracePeriod;
     }
 
+    /// @dev `recipient`, `disbursed` and `proposedAt` share one storage slot.
     struct Grant {
         /// The donation the grant is paid from.
         uint256 donationId;
-        /// Who receives the grant.
-        address recipient;
         /// How many tokens the grant pays.
         uint256 amount;
+        /// Who receives the grant.
+        address recipient;
         /// Whether the grant has been paid.
         bool disbursed;
         /// The timestamp the grant was proposed at.
-        uint256 proposedAt;
+        uint64 proposedAt;
     }
 
     struct GrantProposal {
@@ -188,10 +189,11 @@ contract DisintermediatedGrants {
         uint256 grantId = grantCount;
         grants[grantId] = Grant({
             donationId: _grantProposal.donationId,
-            recipient: _grantProposal.recipient,
             amount: _grantProposal.amount,
+            recipient: _grantProposal.recipient,
             disbursed: false,
-            proposedAt: block.timestamp
+            // forge-lint: disable-next-line(unsafe-typecast) timestamps fit in uint64 for billions of years
+            proposedAt: uint64(block.timestamp)
         });
         grantCount += 1;
 

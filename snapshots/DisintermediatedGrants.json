@@ -1,11 +1,11 @@
 {
-  "deploy": "1101528",
-  "disburseGrant": "87799",
-  "donate (first)": "104466",
-  "donate (subsequent)": "87366",
-  "proposeGrant (first)": "122283",
-  "proposeGrant (subsequent)": "105183",
-  "proposeGrants (5 grants)": "407757",
+  "deploy": "1139242",
+  "disburseGrant": "66624",
+  "donate (first)": "104463",
+  "donate (subsequent)": "87363",
+  "proposeGrant (first)": "98008",
+  "proposeGrant (subsequent)": "80908",
+  "proposeGrants (5 grants)": "286382",
   "retire": "44305",
   "whitelistDonor": "47315"
 }

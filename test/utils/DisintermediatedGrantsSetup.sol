@@ -76,6 +76,6 @@ abstract contract DisintermediatedGrantsSetup is Test {
     }
 
     function _grant(uint256 _grantId) internal view returns (DisintermediatedGrants.Grant memory g) {
-        (g.donationId, g.recipient, g.amount, g.disbursed, g.proposedAt) = dg.grants(_grantId);
+        (g.donationId, g.amount, g.recipient, g.disbursed, g.proposedAt) = dg.grants(_grantId);
     }
 }
