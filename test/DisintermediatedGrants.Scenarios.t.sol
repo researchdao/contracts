@@ -91,14 +91,20 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
     // ---------------------------------------------------------------------
 
     function testFuzz_Donate_AcceptsGracePeriodUpToMaximum(uint32 _gracePeriod) public {
+        _gracePeriod = uint32(bound(_gracePeriod, 0, MAX_DONATION_GRACE_PERIOD));
+        uint256 donationId = _donate(alice, TEST_DONATION_AMOUNT, _gracePeriod);
+        assertEq(_donation(donationId).gracePeriod, _gracePeriod);
+    }
+
+    function testFuzz_Donate_RejectsGracePeriodAboveMaximum(uint32 _gracePeriod) public {
+        _gracePeriod = uint32(bound(_gracePeriod, uint256(MAX_DONATION_GRACE_PERIOD) + 1, type(uint32).max));
         _whitelist(alice);
         vm.startPrank(alice);
         token.approve(address(dg), TEST_DONATION_AMOUNT);
-        if (_gracePeriod > MAX_DONATION_GRACE_PERIOD) {
-            vm.expectRevert(bytes("withdrawal grace period is too long"));
-        }
+        vm.expectRevert(bytes("withdrawal grace period is too long"));
         dg.donate(address(token), TEST_DONATION_AMOUNT, _gracePeriod);
         vm.stopPrank();
+        assertEq(dg.donationCount(), 0);
     }
 
     function testFuzz_Donate_ChecksCommitmentAgainstBalanceAndAllowance(
