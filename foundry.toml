@@ -31,5 +31,3 @@ tab_width = 4
 bracket_spacing = false
 int_types = "long"
 quote_style = "double"
-# Formatting the contract would change existing code; it gets formatted in its own commit later
-ignore = ["contracts/DisintermediatedGrants.sol"]

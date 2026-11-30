@@ -68,16 +68,15 @@ contract DisintermediatedGrants {
         emit WhitelistDonor(_donor);
     }
 
-    function donate(
-        address _token,
-        uint256 _commitmentAmount,
-        uint32 _gracePeriod
-    ) external whenNotRetired onlyWhitelistedDonor {
+    function donate(address _token, uint256 _commitmentAmount, uint32 _gracePeriod)
+        external
+        whenNotRetired
+        onlyWhitelistedDonor
+    {
         require(_commitmentAmount > 0, "commitment amount cannot be zero");
         require(_gracePeriod <= maxDonationGracePeriod, "withdrawal grace period is too long");
         require(
-            ERC20(_token).balanceOf(msg.sender) >= _commitmentAmount,
-            "insufficient balance to cover commitment amount"
+            ERC20(_token).balanceOf(msg.sender) >= _commitmentAmount, "insufficient balance to cover commitment amount"
         );
         require(
             ERC20(_token).allowance(msg.sender, address(this)) >= _commitmentAmount,
