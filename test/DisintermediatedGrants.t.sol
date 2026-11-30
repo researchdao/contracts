@@ -142,6 +142,29 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         dg.proposeGrant(_proposal(404, eve, TEST_DONATION_AMOUNT));
     }
 
+    function test_GrantProposals_FailIfRecipientIsZeroAddress() public {
+        uint256 donationId = _defaultDonation();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("recipient cannot be the zero address"));
+        dg.proposeGrant(_proposal(donationId, address(0), TEST_DONATION_AMOUNT));
+    }
+
+    function test_GrantProposals_FailIfAmountIsZero() public {
+        uint256 donationId = _defaultDonation();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("grant amount cannot be zero"));
+        dg.proposeGrant(_proposal(donationId, bob, 0));
+    }
+
+    function test_MultipleGrantProposals_FailIfAnyProposalIsInvalid() public {
+        DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
+        proposals[1].amount = 0;
+        vm.prank(multisig);
+        vm.expectRevert(bytes("grant amount cannot be zero"));
+        dg.proposeGrants(proposals);
+        assertEq(dg.grantCount(), 0);
+    }
+
     function test_GrantProposals_FailIfContractHasRetired() public {
         uint256 donationId = _defaultDonation();
         _retire();

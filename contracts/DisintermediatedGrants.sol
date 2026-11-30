@@ -101,6 +101,8 @@ contract DisintermediatedGrants {
 
     function proposeGrant(GrantProposal memory _grantProposal) public whenNotRetired onlyMultisig {
         require(_grantProposal.donationId < donationCount, "donation does not exist");
+        require(_grantProposal.recipient != address(0), "recipient cannot be the zero address");
+        require(_grantProposal.amount > 0, "grant amount cannot be zero");
         Grant memory grant = Grant({
             donationId: _grantProposal.donationId,
             recipient: _grantProposal.recipient,
