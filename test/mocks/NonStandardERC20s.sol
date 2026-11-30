@@ -15,11 +15,7 @@ abstract contract MockTokenBase {
         return true;
     }
 
-    function _move(
-        address _from,
-        address _to,
-        uint256 _amount
-    ) internal {
+    function _move(address _from, address _to, uint256 _amount) internal {
         allowance[_from][msg.sender] -= _amount;
         balanceOf[_from] -= _amount;
         balanceOf[_to] += _amount;
@@ -28,22 +24,14 @@ abstract contract MockTokenBase {
 
 /// @dev Signals failure by returning `false` from `transferFrom` instead of reverting, and moves nothing.
 contract FalseReturningERC20 is MockTokenBase {
-    function transferFrom(
-        address,
-        address,
-        uint256
-    ) external pure returns (bool) {
+    function transferFrom(address, address, uint256) external pure returns (bool) {
         return false;
     }
 }
 
 /// @dev Moves funds but returns nothing from `transferFrom`, like USDT on Ethereum mainnet.
 contract NoReturnERC20 is MockTokenBase {
-    function transferFrom(
-        address _from,
-        address _to,
-        uint256 _amount
-    ) external {
+    function transferFrom(address _from, address _to, uint256 _amount) external {
         _move(_from, _to, _amount);
     }
 }

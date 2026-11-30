@@ -141,15 +141,13 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = dg.grantCount();
 
         vm.expectEmit(address(dg));
-        emit DisintermediatedGrants.ProposeGrant(
-            DisintermediatedGrants.Grant({
+        emit DisintermediatedGrants.ProposeGrant(DisintermediatedGrants.Grant({
                 donationId: donationId,
                 recipient: bob,
                 amount: TEST_DONATION_AMOUNT,
                 disbursed: false,
                 proposedAt: block.number
-            })
-        );
+            }));
         vm.prank(multisig);
         dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
 
@@ -187,15 +185,13 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
 
         for (uint256 i = 0; i < proposals.length; i++) {
             vm.expectEmit(address(dg));
-            emit DisintermediatedGrants.ProposeGrant(
-                DisintermediatedGrants.Grant({
+            emit DisintermediatedGrants.ProposeGrant(DisintermediatedGrants.Grant({
                     donationId: proposals[i].donationId,
                     recipient: proposals[i].recipient,
                     amount: proposals[i].amount,
                     disbursed: false,
                     proposedAt: block.number
-                })
-            );
+                }));
         }
         vm.prank(multisig);
         dg.proposeGrants(proposals);
@@ -237,11 +233,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         harness.exposed_setGrant(
             0,
             DisintermediatedGrants.Grant({
-                donationId: 404,
-                recipient: bob,
-                amount: TEST_DONATION_AMOUNT,
-                disbursed: false,
-                proposedAt: 0
+                donationId: 404, recipient: bob, amount: TEST_DONATION_AMOUNT, disbursed: false, proposedAt: 0
             })
         );
         vm.prank(bob);

@@ -40,7 +40,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
     function invariant_GrantIsDisbursedAtMostOnce() public view {
         for (uint256 grantId = 0; grantId < dg.grantCount(); grantId++) {
             uint256 disbursals = handler.disbursalsPerGrant(grantId);
-            (, , , bool disbursed, ) = dg.grants(grantId);
+            (,,, bool disbursed,) = dg.grants(grantId);
             assertLe(disbursals, 1);
             assertEq(disbursed, disbursals == 1);
         }
@@ -67,7 +67,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
     /// "donation does not exist" check in `disburseGrant` can never fail.
     function invariant_GrantsReferenceExistingDonations() public view {
         for (uint256 grantId = 0; grantId < dg.grantCount(); grantId++) {
-            (uint256 donationId, , , , ) = dg.grants(grantId);
+            (uint256 donationId,,,,) = dg.grants(grantId);
             assertLt(donationId, dg.donationCount());
         }
     }
@@ -118,7 +118,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
     /// @dev A seed for which `proposeGrants` builds a batch of `_size` proposals, all for donation 0.
     /// With one donation, the handler picks donation 0 for even item seeds.
     function _batchSeedOfSize(uint256 _size) internal view returns (uint256 seed) {
-        for (seed = _size; ; seed += handler.MAX_BATCH_SIZE() + 1) {
+        for (seed = _size;; seed += handler.MAX_BATCH_SIZE() + 1) {
             bool allValid = true;
             for (uint256 i = 0; i < _size; i++) {
                 if (uint256(keccak256(abi.encode(seed, i))) % (dg.donationCount() + 1) != 0) {

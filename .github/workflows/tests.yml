@@ -23,6 +23,8 @@ jobs:
       with:
         # Pinned: script/check-coverage.sh parses forge's human-readable coverage table
         version: v1.5.1
+    - name: Check formatting
+      run: forge fmt --check
     - name: Build
       run: forge build --sizes
     - name: Run tests

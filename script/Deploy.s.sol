@@ -16,7 +16,7 @@ contract Deploy is Script {
 
         vm.startBroadcast();
         // `msg.sender` is the script's default sender here; the broadcasting account comes from the cheatcode.
-        (, address deployer, ) = vm.readCallers();
+        (, address deployer,) = vm.readCallers();
         console.log("Deploying contracts with the account:", deployer);
         console.log("Account balance:", deployer.balance);
         console.log("Multisig address:", multisig);

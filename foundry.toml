@@ -23,3 +23,13 @@ runs = 256
 depth = 128
 # The handler catches every contract revert itself, so any revert that escapes is a handler bug
 fail_on_revert = true
+
+[fmt]
+# Matches the previous prettier setup
+line_length = 120
+tab_width = 4
+bracket_spacing = false
+int_types = "long"
+quote_style = "double"
+# Formatting the contract would change existing code; it gets formatted in its own commit later
+ignore = ["contracts/DisintermediatedGrants.sol"]

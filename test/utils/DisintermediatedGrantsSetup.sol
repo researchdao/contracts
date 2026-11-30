@@ -39,11 +39,7 @@ abstract contract DisintermediatedGrantsSetup is Test {
     }
 
     /// @dev Whitelists `_donor`, approves `_amount` and donates it.
-    function _donate(
-        address _donor,
-        uint256 _amount,
-        uint32 _gracePeriod
-    ) internal returns (uint256 donationId) {
+    function _donate(address _donor, uint256 _amount, uint32 _gracePeriod) internal returns (uint256 donationId) {
         _whitelist(_donor);
         donationId = dg.donationCount();
         vm.startPrank(_donor);
@@ -56,19 +52,15 @@ abstract contract DisintermediatedGrantsSetup is Test {
         return _donate(alice, TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
     }
 
-    function _proposal(
-        uint256 _donationId,
-        address _recipient,
-        uint256 _amount
-    ) internal pure returns (DisintermediatedGrants.GrantProposal memory) {
+    function _proposal(uint256 _donationId, address _recipient, uint256 _amount)
+        internal
+        pure
+        returns (DisintermediatedGrants.GrantProposal memory)
+    {
         return DisintermediatedGrants.GrantProposal({donationId: _donationId, recipient: _recipient, amount: _amount});
     }
 
-    function _propose(
-        uint256 _donationId,
-        address _recipient,
-        uint256 _amount
-    ) internal returns (uint256 grantId) {
+    function _propose(uint256 _donationId, address _recipient, uint256 _amount) internal returns (uint256 grantId) {
         grantId = dg.grantCount();
         vm.prank(multisig);
         dg.proposeGrant(_proposal(_donationId, _recipient, _amount));

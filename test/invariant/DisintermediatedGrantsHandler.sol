@@ -38,11 +38,7 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
     bool public stateChangedAfterRetirement;
     bool public unauthorizedCallChangedState;
 
-    constructor(
-        DisintermediatedGrants _dg,
-        TestERC20 _token,
-        address _multisig
-    ) {
+    constructor(DisintermediatedGrants _dg, TestERC20 _token, address _multisig) {
         dg = _dg;
         token = _token;
         multisig = _multisig;
@@ -94,26 +90,25 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
             );
         }
         for (uint256 grantId = 0; grantId < grantCount; grantId++) {
-            (, , , bool disbursed, ) = dg.grants(grantId);
+            (,,, bool disbursed,) = dg.grants(grantId);
             hash = keccak256(abi.encode(hash, disbursed));
         }
     }
 
-    function _proposal(
-        uint256 _donationSeed,
-        uint256 _recipientSeed,
-        uint256 _amount
-    ) internal view returns (DisintermediatedGrants.GrantProposal memory) {
+    function _proposal(uint256 _donationSeed, uint256 _recipientSeed, uint256 _amount)
+        internal
+        view
+        returns (DisintermediatedGrants.GrantProposal memory)
+    {
         // Occasionally reference a donation that does not exist yet, to exercise that rejection.
         uint256 donationId = _donationSeed % (dg.donationCount() + 1);
         // Grants are mostly smaller than donations, so most are payable, but larger ones still occur
         // and exercise the balance and allowance checks.
-        return
-            DisintermediatedGrants.GrantProposal({
-                donationId: donationId,
-                recipient: recipients[_recipientSeed % recipients.length],
-                amount: bound(_amount, 1, MAX_AMOUNT / 4)
-            });
+        return DisintermediatedGrants.GrantProposal({
+            donationId: donationId,
+            recipient: recipients[_recipientSeed % recipients.length],
+            amount: bound(_amount, 1, MAX_AMOUNT / 4)
+        });
     }
 
     function _batch(uint256 _seed) internal view returns (DisintermediatedGrants.GrantProposal[] memory batch) {
@@ -136,11 +131,7 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
         } catch {}
     }
 
-    function donate(
-        uint256 _donorSeed,
-        uint256 _amount,
-        uint32 _gracePeriod
-    ) external trackCounts checkRetirement {
+    function donate(uint256 _donorSeed, uint256 _amount, uint32 _gracePeriod) external trackCounts checkRetirement {
         address donor = donors[_donorSeed % donors.length];
         _amount = bound(_amount, 1, MAX_AMOUNT);
         _gracePeriod = uint32(bound(_gracePeriod, 0, maxGracePeriod));
@@ -154,11 +145,11 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
         vm.stopPrank();
     }
 
-    function proposeGrant(
-        uint256 _donationSeed,
-        uint256 _recipientSeed,
-        uint256 _amount
-    ) external trackCounts checkRetirement {
+    function proposeGrant(uint256 _donationSeed, uint256 _recipientSeed, uint256 _amount)
+        external
+        trackCounts
+        checkRetirement
+    {
         DisintermediatedGrants.GrantProposal memory proposal = _proposal(_donationSeed, _recipientSeed, _amount);
         vm.prank(multisig);
         try dg.proposeGrant(proposal) {
@@ -184,13 +175,13 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
         uint256 grantId = _grantSeed % grantCount;
         for (uint256 i = 0; i < grantCount; i++) {
             uint256 candidate = ((_grantSeed % grantCount) + i) % grantCount;
-            (, , , bool disbursed, ) = dg.grants(candidate);
+            (,,, bool disbursed,) = dg.grants(candidate);
             if (!disbursed) {
                 grantId = candidate;
                 break;
             }
         }
-        (, , uint256 amount, , ) = dg.grants(grantId);
+        (,, uint256 amount,,) = dg.grants(grantId);
         try dg.disburseGrant(grantId) {
             disbursalsPerGrant[grantId] += 1;
             totalDisbursed += amount;
@@ -200,11 +191,11 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
 
     /// @dev Anyone other than the multisig (donors, recipients, strangers) tries a privileged action, or a
     /// stranger tries to donate. None of these may change the contract's state.
-    function unauthorizedCall(
-        uint256 _callerSeed,
-        uint256 _actionSeed,
-        uint256 _argSeed
-    ) external trackCounts checkRetirement {
+    function unauthorizedCall(uint256 _callerSeed, uint256 _actionSeed, uint256 _argSeed)
+        external
+        trackCounts
+        checkRetirement
+    {
         address[] storage group = _callerSeed % 3 == 0 ? donors : _callerSeed % 3 == 1 ? recipients : strangers;
         address caller = group[(_callerSeed / 3) % group.length];
         bytes32 stateBefore = stateHash();

@@ -16,6 +16,7 @@ git submodule update --init --recursive
 
 - Build: `forge build`
 - Test: `forge test`
+- Format: `forge fmt` (CI runs `forge fmt --check`)
 - Coverage (must be 100% on every metric): `script/check-coverage.sh`
 
 ## Deployment
