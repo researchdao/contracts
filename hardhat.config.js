@@ -24,7 +24,7 @@ task("accounts", "Prints the list of accounts", async (taskArgs, hre) => {
 module.exports = {
     gasPrice: 0,
     solidity: {
-        version: "0.8.4",
+        version: "0.8.39",
         settings: {
             optimizer: {
                 enabled: true,
