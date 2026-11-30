@@ -182,29 +182,36 @@ contract DisintermediatedGrants {
 
     /// @notice Proposes a grant paid from an existing donation. Only the multisig can call this.
     /// @dev Nothing checks that the donor can cover the grant; that is only checked at disbursal.
-    function proposeGrant(GrantProposal memory _grantProposal) public whenNotRetired onlyMultisig {
-        require(_grantProposal.donationId < donationCount, DonationDoesNotExist());
-        require(_grantProposal.recipient != address(0), RecipientIsZeroAddress());
-        require(_grantProposal.amount > 0, GrantAmountIsZero());
+    function proposeGrant(GrantProposal calldata _grantProposal) external whenNotRetired onlyMultisig {
+        _proposeGrant(_grantProposal);
+    }
+
+    /// @notice Proposes several grants at once, all or nothing. Only the multisig can call this.
+    function proposeGrants(GrantProposal[] calldata _grantProposals) external whenNotRetired onlyMultisig {
+        for (uint16 i = 0; i < _grantProposals.length; i++) {
+            _proposeGrant(_grantProposals[i]);
+        }
+    }
+
+    function _proposeGrant(GrantProposal calldata _grantProposal) internal {
+        uint256 donationId = _grantProposal.donationId;
+        address recipient = _grantProposal.recipient;
+        uint256 amount = _grantProposal.amount;
+        require(donationId < donationCount, DonationDoesNotExist());
+        require(recipient != address(0), RecipientIsZeroAddress());
+        require(amount > 0, GrantAmountIsZero());
         uint256 grantId = grantCount;
         grants[grantId] = Grant({
-            donationId: _grantProposal.donationId,
-            amount: _grantProposal.amount,
-            recipient: _grantProposal.recipient,
+            donationId: donationId,
+            amount: amount,
+            recipient: recipient,
             disbursed: false,
             // forge-lint: disable-next-line(unsafe-typecast) timestamps fit in uint64 for billions of years
             proposedAt: uint64(block.timestamp)
         });
         grantCount += 1;
 
-        emit ProposeGrant(grantId, _grantProposal.donationId, _grantProposal.recipient, _grantProposal.amount);
-    }
-
-    /// @notice Proposes several grants at once, all or nothing. Only the multisig can call this.
-    function proposeGrants(GrantProposal[] memory _grantProposals) external whenNotRetired onlyMultisig {
-        for (uint16 i = 0; i < _grantProposals.length; i++) {
-            proposeGrant(_grantProposals[i]);
-        }
+        emit ProposeGrant(grantId, donationId, recipient, amount);
     }
 
     /// @notice Pays grant `_grantId` from its donor to its recipient, once the donation's grace period has passed
