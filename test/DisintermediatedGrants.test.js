@@ -58,9 +58,9 @@ describe("DisintermediatedGrants", function () {
         this.dg = await this.DisintermediatedGrants.deployed()
         this.TestERC20 = await this.TestERC20Factory.deploy()
         this.token = await this.TestERC20.deployed()
-        this.parties.forEach(async (party) => {
+        for (const party of this.parties) {
             await this.token.connect(party).mint(TEST_DONATION_AMOUNT)
-        })
+        }
         this.whitelistDonor = (donor) => whitelistDonor(this.dg, donor)
         this.setDonation = (donation, id) => setDonation(this.dg, donation, id)
         this.setGrant = (grant, id) => setGrant(this.dg, grant, id)
