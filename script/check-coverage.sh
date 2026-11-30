@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs `forge coverage` and fails unless every contract under contracts/ (test helpers excluded)
-# has 100% line, statement, branch and function coverage. Extra arguments go to `forge coverage`.
+# is in the report and has 100% line, statement, branch and function coverage.
+# Extra arguments go to `forge coverage`.
 set -euo pipefail
 
 report=$(forge coverage --report summary --no-match-coverage '(^|/)(test|script|lib)/' "$@")
@@ -13,6 +14,15 @@ if [ -z "$rows" ]; then
 fi
 
 status=0
+
+# A contract no test touches can be left out of the report entirely, so check every source file is listed.
+while IFS= read -r source; do
+    if ! grep -qE "^\| ${source//./\\.} +\|" <<<"$rows"; then
+        echo "error: $source is missing from the coverage report" >&2
+        status=1
+    fi
+done < <(find contracts -name '*.sol' -not -path 'contracts/test/*' | sort)
+
 while IFS= read -r row; do
     file=$(awk -F'|' '{ gsub(/ /, "", $2); print $2 }' <<<"$row")
     pairs=$(grep -oE '\([0-9]+/[0-9]+\)' <<<"$row" || true)
