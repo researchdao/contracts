@@ -21,7 +21,7 @@ contract DisintermediatedGrantsTokensTest is DisintermediatedGrantsSetup {
         dg.donate(_token, TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
         vm.stopPrank();
         grantId = _propose(donationId, _recipient, _amount);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
     }
 
     function test_Disbursal_RevertsAndChangesNothingIfTransferReturnsFalse() public {
@@ -71,7 +71,7 @@ contract DisintermediatedGrantsTokensTest is DisintermediatedGrantsSetup {
         ReentrantERC20 reentrantToken = new ReentrantERC20();
         uint256 grantToBob = _disbursableGrantIn(address(reentrantToken), bob, 40);
         uint256 grantToEve = _propose(_grant(grantToBob).donationId, eve, 60);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
         reentrantToken.armReentry(dg, grantToEve);
 
         dg.disburseGrant(grantToBob);

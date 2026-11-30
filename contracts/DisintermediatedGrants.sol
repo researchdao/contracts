@@ -108,7 +108,7 @@ contract DisintermediatedGrants {
             recipient: _grantProposal.recipient,
             amount: _grantProposal.amount,
             disbursed: false,
-            proposedAt: block.number
+            proposedAt: block.timestamp
         });
 
         grants[grantCount] = grant;
@@ -128,7 +128,7 @@ contract DisintermediatedGrants {
         Grant storage grant = grants[_grantId];
         require(!grant.disbursed, "grant has already been disbursed");
         Donation storage donation = donations[grant.donationId];
-        require(block.number >= grant.proposedAt + donation.gracePeriod, "donation grace period has not ended");
+        require(block.timestamp >= grant.proposedAt + donation.gracePeriod, "donation grace period has not ended");
         require(IERC20(donation.token).balanceOf(donation.donor) >= grant.amount, "insufficient donor balance");
         require(
             IERC20(donation.token).allowance(donation.donor, address(this)) >= grant.amount,

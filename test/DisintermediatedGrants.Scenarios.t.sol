@@ -14,7 +14,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         uint256 donationId = _defaultDonation();
         uint256 grantToBob = _propose(donationId, bob, 60);
         uint256 grantToEve = _propose(donationId, eve, 40);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
 
         dg.disburseGrant(grantToBob);
         dg.disburseGrant(grantToEve);
@@ -28,7 +28,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
 
     function test_EndToEnd_DonorVetoesByRevokingAllowanceThenReinstates() public {
         uint256 grantId = _propose(_defaultDonation(), bob, TEST_DONATION_AMOUNT);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
 
         vm.prank(alice);
         token.approve(address(dg), 0);
@@ -46,13 +46,13 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
     /// donation revives the old grant, which anyone can then pay out of the new allowance first.
     function test_EndToEnd_BlockedGrantRevivesWhenDonorApprovesForNewDonation() public {
         uint256 blockedGrantId = _propose(_defaultDonation(), eve, TEST_DONATION_AMOUNT);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
         vm.prank(alice);
         token.approve(address(dg), 0);
 
         // Later, alice donates again, intending the funds for bob.
         uint256 newGrantId = _propose(_defaultDonation(), bob, TEST_DONATION_AMOUNT);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
 
         dg.disburseGrant(blockedGrantId);
         assertEq(token.balanceOf(eve), 2 * TEST_DONATION_AMOUNT);
@@ -67,13 +67,13 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
 
     function test_Boundary_DisbursableExactlyWhenGracePeriodEnds() public {
         uint256 grantId = _propose(_defaultDonation(), bob, TEST_DONATION_AMOUNT);
-        uint256 proposedAt = block.number;
+        uint256 proposedAt = block.timestamp;
 
-        vm.roll(proposedAt + TEST_GRACE_PERIOD - 1);
+        vm.warp(proposedAt + TEST_GRACE_PERIOD - 1);
         vm.expectRevert(bytes("donation grace period has not ended"));
         dg.disburseGrant(grantId);
 
-        vm.roll(proposedAt + TEST_GRACE_PERIOD);
+        vm.warp(proposedAt + TEST_GRACE_PERIOD);
         dg.disburseGrant(grantId);
         assertTrue(_grant(grantId).disbursed);
     }
@@ -100,7 +100,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         uint256 donorBalance = token.balanceOf(alice);
         uint256 donationId = _donate(alice, donorBalance, TEST_GRACE_PERIOD);
         uint256 grantId = _propose(donationId, bob, donorBalance);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
         dg.disburseGrant(grantId);
         assertEq(token.balanceOf(alice), 0);
     }
@@ -153,17 +153,17 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         assertEq(token.allowance(donor, address(dg)), _allowance);
     }
 
-    function testFuzz_Disburse_OnlyOnceGracePeriodHasEnded(uint32 _gracePeriod, uint32 _blocksElapsed) public {
+    function testFuzz_Disburse_OnlyOnceGracePeriodHasEnded(uint32 _gracePeriod, uint32 _secondsElapsed) public {
         dg = new DisintermediatedGrants(multisig, type(uint32).max);
         uint256 donationId = _donate(alice, TEST_DONATION_AMOUNT, _gracePeriod);
         uint256 grantId = _propose(donationId, bob, TEST_DONATION_AMOUNT);
 
-        vm.roll(block.number + _blocksElapsed);
-        if (_blocksElapsed < _gracePeriod) {
+        vm.warp(block.timestamp + _secondsElapsed);
+        if (_secondsElapsed < _gracePeriod) {
             vm.expectRevert(bytes("donation grace period has not ended"));
         }
         dg.disburseGrant(grantId);
-        assertEq(_grant(grantId).disbursed, _blocksElapsed >= _gracePeriod);
+        assertEq(_grant(grantId).disbursed, _secondsElapsed >= _gracePeriod);
     }
 
     function testFuzz_Disburse_ChecksDonorBalanceAndAllowanceAtDisbursal(
@@ -174,7 +174,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         _amount = bound(_amount, 1, TEST_DONATION_AMOUNT);
         _balanceLeft = bound(_balanceLeft, 0, TEST_DONATION_AMOUNT);
         uint256 grantId = _propose(_defaultDonation(), bob, _amount);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
 
         // After donating, alice moves funds away and changes her allowance.
         vm.startPrank(alice);

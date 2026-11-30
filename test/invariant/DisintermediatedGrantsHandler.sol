@@ -11,7 +11,7 @@ import {TestERC20} from "../../contracts/test/TestERC20.sol";
 /// `fail_on_revert` is on, so a revert in the handler is a bug in the handler and fails the run.
 contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
     uint256 internal constant MAX_AMOUNT = 1_000;
-    uint256 internal constant MAX_BLOCKS_PER_STEP = 20;
+    uint256 internal constant MAX_SECONDS_PER_STEP = 20;
     uint256 public constant MAX_BATCH_SIZE = 3;
     uint256 public constant RETIRE_ODDS = 32;
 
@@ -241,7 +241,8 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
         } catch {}
     }
 
-    function advanceBlocks(uint256 _blocks) external trackCounts {
-        vm.roll(block.number + bound(_blocks, 1, MAX_BLOCKS_PER_STEP));
+    function advanceTime(uint256 _seconds) external trackCounts {
+        vm.warp(block.timestamp + bound(_seconds, 1, MAX_SECONDS_PER_STEP));
+        vm.roll(block.number + 1);
     }
 }

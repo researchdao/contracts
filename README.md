@@ -5,7 +5,7 @@
 `DisintermediatedGrants` lets ResearchDAO direct donations to grant recipients without ever holding the funds. Tokens move straight from the donor to the recipient.
 
 1. The multisig whitelists a donor.
-2. The donor approves the contract to spend an ERC20 token, then calls `donate` with a commitment amount and a grace period (in blocks, up to the contract's maximum). Nothing is transferred yet.
+2. The donor approves the contract to spend an ERC20 token, then calls `donate` with a commitment amount and a grace period (in seconds, up to the contract's maximum). Nothing is transferred yet.
 3. The multisig proposes grants against the donation: a recipient and an amount.
 4. Once the donation's grace period has passed since the proposal, anyone can call `disburseGrant`, which transfers the amount from the donor to the recipient. Nothing pays out until someone makes that call.
 
@@ -46,7 +46,7 @@ cast wallet import deployer --interactive
 Then deploy:
 
 ```sh
-MULTISIG_ADDRESS=0x... MAX_DONATION_GRACE_PERIOD=<blocks> \
+MULTISIG_ADDRESS=0x... MAX_DONATION_GRACE_PERIOD=<seconds> \
     forge script script/Deploy.s.sol --rpc-url <rpc-url> --account deployer --broadcast
 ```
 

@@ -28,7 +28,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
         selectors[5] = DisintermediatedGrantsHandler.unauthorizedCall.selector;
         selectors[6] = DisintermediatedGrantsHandler.setAllowance.selector;
         selectors[7] = DisintermediatedGrantsHandler.retire.selector;
-        selectors[8] = DisintermediatedGrantsHandler.advanceBlocks.selector;
+        selectors[8] = DisintermediatedGrantsHandler.advanceTime.selector;
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
         targetContract(address(handler));
     }
@@ -96,7 +96,7 @@ contract DisintermediatedGrantsInvariantTest is Test {
         handler.donate(0, 500, MAX_DONATION_GRACE_PERIOD);
         handler.proposeGrant(0, 0, 100);
         handler.proposeGrants(_batchSeedOfSize(2));
-        handler.advanceBlocks(MAX_DONATION_GRACE_PERIOD);
+        handler.advanceTime(MAX_DONATION_GRACE_PERIOD);
         handler.disburseGrant(0);
         handler.unauthorizedCall(0, 0, 0);
         handler.retire(_retiringSeed());

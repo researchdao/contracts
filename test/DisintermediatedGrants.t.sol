@@ -183,7 +183,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
                 recipient: bob,
                 amount: TEST_DONATION_AMOUNT,
                 disbursed: false,
-                proposedAt: block.number
+                proposedAt: block.timestamp
             }));
         vm.prank(multisig);
         dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
@@ -194,7 +194,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         assertEq(grant.recipient, bob);
         assertEq(grant.amount, TEST_DONATION_AMOUNT);
         assertFalse(grant.disbursed);
-        assertEq(grant.proposedAt, block.number);
+        assertEq(grant.proposedAt, block.timestamp);
     }
 
     // ---------------------------------------------------------------------
@@ -248,15 +248,15 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
                     recipient: proposals[i].recipient,
                     amount: proposals[i].amount,
                     disbursed: false,
-                    proposedAt: block.number
+                    proposedAt: block.timestamp
                 }));
         }
         vm.prank(multisig);
         dg.proposeGrants(proposals);
 
         assertEq(dg.grantCount(), grantCount + 2);
-        assertEq(_grant(grantCount).proposedAt, block.number);
-        assertEq(_grant(grantCount + 1).proposedAt, block.number);
+        assertEq(_grant(grantCount).proposedAt, block.timestamp);
+        assertEq(_grant(grantCount + 1).proposedAt, block.timestamp);
     }
 
     // ---------------------------------------------------------------------
@@ -267,7 +267,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     function _disbursableGrant() internal returns (uint256 grantId) {
         uint256 donationId = _defaultDonation();
         grantId = _propose(donationId, bob, TEST_DONATION_AMOUNT);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
     }
 
     function test_GrantDisbursals_FailIfGrantHasAlreadyBeenDisbursed() public {
@@ -306,7 +306,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         vm.prank(alice);
         assertTrue(token.transfer(bob, donorBalance));
         uint256 grantId = _propose(donationId, bob, donorBalance);
-        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.warp(block.timestamp + TEST_GRACE_PERIOD);
         vm.prank(bob);
         vm.expectRevert(bytes("insufficient donor balance"));
         dg.disburseGrant(grantId);

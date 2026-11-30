@@ -5,7 +5,7 @@ import {Script, console} from "forge-std/Script.sol";
 import {DisintermediatedGrants} from "../contracts/DisintermediatedGrants.sol";
 
 /// @notice Deploys DisintermediatedGrants.
-/// @dev Reads `MULTISIG_ADDRESS` and `MAX_DONATION_GRACE_PERIOD` (in blocks) from the environment.
+/// @dev Reads `MULTISIG_ADDRESS` and `MAX_DONATION_GRACE_PERIOD` (in seconds) from the environment.
 /// Sign with a keystore account, e.g.:
 ///   forge script script/Deploy.s.sol --rpc-url <url> --account <name> --broadcast
 contract Deploy is Script {
@@ -20,7 +20,7 @@ contract Deploy is Script {
         console.log("Deploying contracts with the account:", deployer);
         console.log("Account balance:", deployer.balance);
         console.log("Multisig address:", multisig);
-        console.log("Maximum donation grace period (in blocks):", maxDonationGracePeriod);
+        console.log("Maximum donation grace period (in seconds):", maxDonationGracePeriod);
 
         // forge-lint: disable-next-line(unsafe-typecast) range checked in `validate`
         dg = new DisintermediatedGrants(multisig, uint32(maxDonationGracePeriod));
