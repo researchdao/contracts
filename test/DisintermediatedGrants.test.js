@@ -337,6 +337,10 @@ describe("DisintermediatedGrants", function () {
         it("cannot be imposed by non-multisig", async function () {
             await expect(this.dg.connect(this.eve).retire()).to.be.revertedWith("caller is not the multisig")
         })
+        it("cannot be imposed if contract has already retired", async function () {
+            await this.retire()
+            await expect(this.dg.connect(this.multisig).retire()).to.be.revertedWith("contract has retired")
+        })
         it("can be imposed by multisig", async function () {
             await this.dg.connect(this.multisig).retire()
             expect(await this.dg.retired()).to.equal(true)
