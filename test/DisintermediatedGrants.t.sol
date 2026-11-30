@@ -6,7 +6,7 @@ import {DisintermediatedGrants} from "../contracts/DisintermediatedGrants.sol";
 import {DisintermediatedGrantsHarness} from "./harness/DisintermediatedGrantsHarness.sol";
 import {DisintermediatedGrantsSetup} from "./utils/DisintermediatedGrantsSetup.sol";
 
-/// @dev Port of test/DisintermediatedGrants.test.js. Test names mirror the JS `describe`/`it` names.
+/// @dev Port of the original Hardhat test suite. Test names mirror its `describe`/`it` names.
 contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     // ---------------------------------------------------------------------
     // donors

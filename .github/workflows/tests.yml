@@ -6,27 +6,26 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
 
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        node-version: [24.x]
-
     steps:
-    - uses: actions/checkout@v7
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - name: Install dependencies
-      run: npm ci
-    - name: Run linter
-      run: npm run lint
+        submodules: recursive
+    - name: Install Foundry
+      uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      with:
+        # Pinned: script/check-coverage.sh parses forge's human-readable coverage table
+        version: v1.5.1
+    - name: Build
+      run: forge build --sizes
     - name: Run tests
-      run: npm test
-    - name: Run coverage
-      run: npm run coverage && npm run coverage:check
+      run: forge test -vvv
+    - name: Check coverage
+      run: script/check-coverage.sh

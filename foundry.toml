@@ -4,10 +4,7 @@ test = "test"
 script = "script"
 out = "out"
 libs = ["lib"]
-# Hardhat also writes to `cache/`, so keep Foundry's cache separate while both coexist
-cache_path = "cache_forge"
 
-# Keep in sync with hardhat.config.js
 solc_version = "0.8.39"
 evm_version = "osaka"
 optimizer = true

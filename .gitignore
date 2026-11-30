@@ -1,12 +1,9 @@
-node_modules
-.env
-coverage
-coverage.json
-typechain
-cache
-artifacts
-
 # Foundry
-out
-cache_forge
+out/
+cache/
 lcov.info
+# Local deployments (anvil); keep real-network broadcasts if they get committed
+broadcast/*/31337/
+
+# Secrets
+.env
