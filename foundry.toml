@@ -23,5 +23,6 @@ runs = 1000
 
 [invariant]
 runs = 256
-depth = 64
-fail_on_revert = false
+depth = 128
+# The handler catches every contract revert itself, so any revert that escapes is a handler bug
+fail_on_revert = true
