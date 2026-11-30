@@ -125,7 +125,6 @@ contract DisintermediatedGrants {
         require(_grantId < grantCount, "grant does not exist");
         Grant storage grant = grants[_grantId];
         require(!grant.disbursed, "grant has already been disbursed");
-        require(grant.donationId < donationCount, "donation does not exist");
         Donation storage donation = donations[grant.donationId];
         require(block.number >= grant.proposedAt + donation.gracePeriod, "donation grace period has not ended");
         require(IERC20(donation.token).balanceOf(donation.donor) >= grant.amount, "insufficient donor balance");

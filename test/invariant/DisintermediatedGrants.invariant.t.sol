@@ -61,8 +61,8 @@ contract DisintermediatedGrantsInvariantTest is Test {
         assertFalse(handler.unauthorizedCallChangedState());
     }
 
-    /// @dev Grants can only be proposed for existing donations. This is why the
-    /// "donation does not exist" check in `disburseGrant` can never fail.
+    /// @dev Grants can only be proposed for existing donations, which is why `disburseGrant` doesn't
+    /// check that the grant's donation exists.
     function invariant_GrantsReferenceExistingDonations() public view {
         for (uint256 grantId = 0; grantId < dg.grantCount(); grantId++) {
             (uint256 donationId,,,,) = dg.grants(grantId);

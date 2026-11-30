@@ -3,7 +3,6 @@ pragma solidity ^0.8.21;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {DisintermediatedGrants} from "../contracts/DisintermediatedGrants.sol";
-import {DisintermediatedGrantsHarness} from "./harness/DisintermediatedGrantsHarness.sol";
 import {DisintermediatedGrantsSetup} from "./utils/DisintermediatedGrantsSetup.sol";
 
 /// @dev Port of the original Hardhat test suite. Test names mirror its `describe`/`it` names.
@@ -260,21 +259,6 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         vm.prank(bob);
         vm.expectRevert(bytes("grant does not exist"));
         dg.disburseGrant(404);
-    }
-
-    /// @dev Unreachable through the public API: `proposeGrant` only accepts existing donations,
-    /// and `donationCount` never decreases. Needs the harness to write the grant directly.
-    function test_GrantDisbursals_FailIfDonationDoesNotExist_UnreachableState() public {
-        DisintermediatedGrantsHarness harness = new DisintermediatedGrantsHarness(multisig, MAX_DONATION_GRACE_PERIOD);
-        harness.exposed_setGrant(
-            0,
-            DisintermediatedGrants.Grant({
-                donationId: 404, recipient: bob, amount: TEST_DONATION_AMOUNT, disbursed: false, proposedAt: 0
-            })
-        );
-        vm.prank(bob);
-        vm.expectRevert(bytes("donation does not exist"));
-        harness.disburseGrant(0);
     }
 
     function test_GrantDisbursals_FailIfDonationGracePeriodHasNotEnded() public {
