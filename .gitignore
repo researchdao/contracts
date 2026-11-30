@@ -5,3 +5,8 @@ coverage.json
 typechain
 cache
 artifacts
+
+# Foundry
+out
+cache_forge
+lcov.info

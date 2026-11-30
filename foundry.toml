@@ -1,0 +1,27 @@
+[profile.default]
+src = "contracts"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+# Hardhat also writes to `cache/`, so keep Foundry's cache separate while both coexist
+cache_path = "cache_forge"
+
+# Keep in sync with hardhat.config.js
+solc_version = "0.8.39"
+evm_version = "osaka"
+optimizer = true
+optimizer_runs = 1000
+
+remappings = [
+    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+    "forge-std/=lib/forge-std/src/",
+]
+
+[fuzz]
+runs = 1000
+
+[invariant]
+runs = 256
+depth = 64
+fail_on_revert = false
