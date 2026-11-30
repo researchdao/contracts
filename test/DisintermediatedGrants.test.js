@@ -43,6 +43,10 @@ describe("DisintermediatedGrants", function () {
         this.bob = bob
         this.eve = eve
         this.parties = [alice, bob, eve]
+        // solidity-coverage replaces the provider with one lacking `init()`, which smock calls unconditionally
+        if (typeof network.provider.init !== "function") {
+            network.provider.init = async () => {}
+        }
         this.DisintermediatedGrantsFactory = await smock.mock("DisintermediatedGrants")
         this.TestERC20Factory = await ethers.getContractFactory("TestERC20")
     })
