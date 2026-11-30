@@ -109,10 +109,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         vm.startPrank(alice);
         token.approve(address(dg), TEST_DONATION_AMOUNT);
         vm.expectEmit(address(dg));
-        emit DisintermediatedGrants.Donate(
-            TEST_DONATION_AMOUNT,
-            DisintermediatedGrants.Donation({donor: alice, token: address(token), gracePeriod: TEST_GRACE_PERIOD})
-        );
+        emit DisintermediatedGrants.Donate(donationId, alice, address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
         dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
         vm.stopPrank();
 
@@ -178,13 +175,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = dg.grantCount();
 
         vm.expectEmit(address(dg));
-        emit DisintermediatedGrants.ProposeGrant(DisintermediatedGrants.Grant({
-                donationId: donationId,
-                recipient: bob,
-                amount: TEST_DONATION_AMOUNT,
-                disbursed: false,
-                proposedAt: block.timestamp
-            }));
+        emit DisintermediatedGrants.ProposeGrant(grantId, donationId, bob, TEST_DONATION_AMOUNT);
         vm.prank(multisig);
         dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
 
@@ -243,13 +234,9 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
 
         for (uint256 i = 0; i < proposals.length; i++) {
             vm.expectEmit(address(dg));
-            emit DisintermediatedGrants.ProposeGrant(DisintermediatedGrants.Grant({
-                    donationId: proposals[i].donationId,
-                    recipient: proposals[i].recipient,
-                    amount: proposals[i].amount,
-                    disbursed: false,
-                    proposedAt: block.timestamp
-                }));
+            emit DisintermediatedGrants.ProposeGrant(
+                grantCount + i, proposals[i].donationId, proposals[i].recipient, proposals[i].amount
+            );
         }
         vm.prank(multisig);
         dg.proposeGrants(proposals);
@@ -325,10 +312,9 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 donorBalance = token.balanceOf(alice);
         uint256 recipientBalance = token.balanceOf(bob);
         DisintermediatedGrants.Grant memory expected = _grant(grantId);
-        expected.disbursed = true;
 
         vm.expectEmit(address(dg));
-        emit DisintermediatedGrants.DisburseGrant(expected);
+        emit DisintermediatedGrants.DisburseGrant(grantId, expected.donationId, bob, expected.amount);
         vm.expectEmit(address(token));
         emit IERC20.Transfer(alice, bob, expected.amount);
         vm.prank(bob);

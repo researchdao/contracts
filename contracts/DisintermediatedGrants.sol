@@ -39,10 +39,16 @@ contract DisintermediatedGrants {
     mapping(uint256 => Donation) public donations;
     mapping(uint256 => Grant) public grants;
 
-    event WhitelistDonor(address donor);
-    event Donate(uint256 commitmentAmount, Donation donation);
-    event ProposeGrant(Grant grant);
-    event DisburseGrant(Grant grant);
+    event WhitelistDonor(address indexed donor);
+    event Donate(
+        uint256 indexed donationId,
+        address indexed donor,
+        address indexed token,
+        uint256 commitmentAmount,
+        uint32 gracePeriod
+    );
+    event ProposeGrant(uint256 indexed grantId, uint256 indexed donationId, address indexed recipient, uint256 amount);
+    event DisburseGrant(uint256 indexed grantId, uint256 indexed donationId, address indexed recipient, uint256 amount);
     event Retire();
 
     error MultisigIsZeroAddress();
@@ -103,12 +109,11 @@ contract DisintermediatedGrants {
             InsufficientAllowanceForCommitment()
         );
 
-        Donation memory donation = Donation({donor: msg.sender, token: _token, gracePeriod: _gracePeriod});
-
-        donations[donationCount] = donation;
+        uint256 donationId = donationCount;
+        donations[donationId] = Donation({donor: msg.sender, token: _token, gracePeriod: _gracePeriod});
         donationCount += 1;
 
-        emit Donate(_commitmentAmount, donation);
+        emit Donate(donationId, msg.sender, _token, _commitmentAmount, _gracePeriod);
     }
 
     receive() external payable {
@@ -119,18 +124,17 @@ contract DisintermediatedGrants {
         require(_grantProposal.donationId < donationCount, DonationDoesNotExist());
         require(_grantProposal.recipient != address(0), RecipientIsZeroAddress());
         require(_grantProposal.amount > 0, GrantAmountIsZero());
-        Grant memory grant = Grant({
+        uint256 grantId = grantCount;
+        grants[grantId] = Grant({
             donationId: _grantProposal.donationId,
             recipient: _grantProposal.recipient,
             amount: _grantProposal.amount,
             disbursed: false,
             proposedAt: block.timestamp
         });
-
-        grants[grantCount] = grant;
         grantCount += 1;
 
-        emit ProposeGrant(grant);
+        emit ProposeGrant(grantId, _grantProposal.donationId, _grantProposal.recipient, _grantProposal.amount);
     }
 
     function proposeGrants(GrantProposal[] memory _grantProposals) external whenNotRetired onlyMultisig {
@@ -153,7 +157,7 @@ contract DisintermediatedGrants {
 
         grant.disbursed = true;
 
-        emit DisburseGrant(grant);
+        emit DisburseGrant(_grantId, grant.donationId, grant.recipient, grant.amount);
         IERC20(donation.token).safeTransferFrom(donation.donor, grant.recipient, grant.amount);
     }
 
