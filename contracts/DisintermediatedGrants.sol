@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.4;
 
-import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract DisintermediatedGrants {
     address public immutable multisig;
@@ -76,10 +76,10 @@ contract DisintermediatedGrants {
         require(_commitmentAmount > 0, "commitment amount cannot be zero");
         require(_gracePeriod <= maxDonationGracePeriod, "withdrawal grace period is too long");
         require(
-            ERC20(_token).balanceOf(msg.sender) >= _commitmentAmount, "insufficient balance to cover commitment amount"
+            IERC20(_token).balanceOf(msg.sender) >= _commitmentAmount, "insufficient balance to cover commitment amount"
         );
         require(
-            ERC20(_token).allowance(msg.sender, address(this)) >= _commitmentAmount,
+            IERC20(_token).allowance(msg.sender, address(this)) >= _commitmentAmount,
             "insufficient allowance to cover commitment amount"
         );
 
@@ -124,16 +124,16 @@ contract DisintermediatedGrants {
         require(grant.donationId < donationCount, "donation does not exist");
         Donation storage donation = donations[grant.donationId];
         require(block.number >= grant.proposedAt + donation.gracePeriod, "donation grace period has not ended");
-        require(ERC20(donation.token).balanceOf(donation.donor) >= grant.amount, "insufficient donor balance");
+        require(IERC20(donation.token).balanceOf(donation.donor) >= grant.amount, "insufficient donor balance");
         require(
-            ERC20(donation.token).allowance(donation.donor, address(this)) >= grant.amount,
+            IERC20(donation.token).allowance(donation.donor, address(this)) >= grant.amount,
             "insufficient donor allowance"
         );
 
         grant.disbursed = true;
 
         emit DisburseGrant(grant);
-        ERC20(donation.token).transferFrom(donation.donor, grant.recipient, grant.amount);
+        IERC20(donation.token).transferFrom(donation.donor, grant.recipient, grant.amount);
     }
 
     function retire() external whenNotRetired onlyMultisig {
