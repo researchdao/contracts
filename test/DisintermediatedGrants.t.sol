@@ -1,0 +1,342 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.21;
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {DisintermediatedGrants} from "../contracts/DisintermediatedGrants.sol";
+import {DisintermediatedGrantsHarness} from "./harness/DisintermediatedGrantsHarness.sol";
+import {DisintermediatedGrantsSetup} from "./utils/DisintermediatedGrantsSetup.sol";
+
+/// @dev Port of test/DisintermediatedGrants.test.js. Test names mirror the JS `describe`/`it` names.
+contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
+    // ---------------------------------------------------------------------
+    // donors
+    // ---------------------------------------------------------------------
+
+    function test_Donors_CannotBeWhitelistedByNonMultisig() public {
+        assertFalse(dg.donorWhitelisted(alice));
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not the multisig"));
+        dg.whitelistDonor(eve);
+    }
+
+    function test_Donors_CannotBeWhitelistedIfContractHasRetired() public {
+        _retire();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.whitelistDonor(alice);
+    }
+
+    function test_Donors_CanBeWhitelistedByMultisig() public {
+        assertFalse(dg.donorWhitelisted(alice));
+        vm.expectEmit(address(dg));
+        emit DisintermediatedGrants.WhitelistDonor(alice);
+        vm.prank(multisig);
+        dg.whitelistDonor(alice);
+        assertTrue(dg.donorWhitelisted(alice));
+    }
+
+    // ---------------------------------------------------------------------
+    // donations
+    // ---------------------------------------------------------------------
+
+    function test_Donations_CannotBeMadeByNonWhitelistedDonors() public {
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not whitelisted donor"));
+        dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
+    }
+
+    function test_Donations_FailIfDonorBalanceCannotCoverCommitment() public {
+        _whitelist(alice);
+        uint256 donationAmount = token.balanceOf(alice) + 1;
+        vm.startPrank(alice);
+        token.approve(address(dg), donationAmount);
+        vm.expectRevert(bytes("insufficient balance to cover commitment amount"));
+        dg.donate(address(token), donationAmount, TEST_GRACE_PERIOD);
+        vm.stopPrank();
+    }
+
+    function test_Donations_FailIfDonorAllowanceCannotCoverCommitment() public {
+        _whitelist(alice);
+        uint256 donorBalance = token.balanceOf(alice);
+        vm.startPrank(alice);
+        token.approve(address(dg), donorBalance - 1);
+        vm.expectRevert(bytes("insufficient allowance to cover commitment amount"));
+        dg.donate(address(token), donorBalance, TEST_GRACE_PERIOD);
+        vm.stopPrank();
+    }
+
+    function test_Donations_FailIfCommitmentIsZero() public {
+        _whitelist(alice);
+        vm.prank(alice);
+        vm.expectRevert(bytes("commitment amount cannot be zero"));
+        dg.donate(address(token), 0, TEST_GRACE_PERIOD);
+    }
+
+    function test_Donations_FailIfGracePeriodIsTooLong() public {
+        _whitelist(alice);
+        uint32 gracePeriod = dg.maxDonationGracePeriod() + 1;
+        vm.prank(alice);
+        vm.expectRevert(bytes("withdrawal grace period is too long"));
+        dg.donate(address(token), TEST_DONATION_AMOUNT, gracePeriod);
+    }
+
+    function test_Donations_FailIfContractHasRetired() public {
+        _retire();
+        vm.prank(alice);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
+    }
+
+    function test_Donations_CanBeMadeByWhitelistedDonors() public {
+        uint256 initialDonorBalance = token.balanceOf(alice);
+        _whitelist(alice);
+        uint256 donationId = dg.donationCount();
+
+        vm.startPrank(alice);
+        token.approve(address(dg), TEST_DONATION_AMOUNT);
+        vm.expectEmit(address(dg));
+        emit DisintermediatedGrants.Donate(
+            TEST_DONATION_AMOUNT,
+            DisintermediatedGrants.Donation({donor: alice, token: address(token), gracePeriod: TEST_GRACE_PERIOD})
+        );
+        dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
+        vm.stopPrank();
+
+        DisintermediatedGrants.Donation memory donation = _donation(donationId);
+        assertEq(dg.donationCount(), donationId + 1);
+        assertEq(donation.donor, alice);
+        assertEq(donation.token, address(token));
+        assertEq(donation.gracePeriod, TEST_GRACE_PERIOD);
+        assertEq(token.allowance(donation.donor, address(dg)), TEST_DONATION_AMOUNT);
+        assertEq(token.balanceOf(alice), initialDonorBalance);
+    }
+
+    // ---------------------------------------------------------------------
+    // grant proposals
+    // ---------------------------------------------------------------------
+
+    function test_GrantProposals_CannotBeCreatedByNonMultisig() public {
+        uint256 donationId = _defaultDonation();
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not the multisig"));
+        dg.proposeGrant(_proposal(donationId, eve, TEST_DONATION_AMOUNT));
+    }
+
+    function test_GrantProposals_FailIfDonationDoesNotExist() public {
+        vm.prank(multisig);
+        vm.expectRevert(bytes("donation does not exist"));
+        dg.proposeGrant(_proposal(404, eve, TEST_DONATION_AMOUNT));
+    }
+
+    function test_GrantProposals_FailIfContractHasRetired() public {
+        uint256 donationId = _defaultDonation();
+        _retire();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
+    }
+
+    function test_GrantProposals_CanBeCreatedByMultisig() public {
+        uint256 donationId = _defaultDonation();
+        uint256 grantId = dg.grantCount();
+
+        vm.expectEmit(address(dg));
+        emit DisintermediatedGrants.ProposeGrant(
+            DisintermediatedGrants.Grant({
+                donationId: donationId,
+                recipient: bob,
+                amount: TEST_DONATION_AMOUNT,
+                disbursed: false,
+                proposedAt: block.number
+            })
+        );
+        vm.prank(multisig);
+        dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
+
+        DisintermediatedGrants.Grant memory grant = _grant(grantId);
+        assertEq(dg.grantCount(), grantId + 1);
+        assertEq(grant.donationId, donationId);
+        assertEq(grant.recipient, bob);
+        assertEq(grant.amount, TEST_DONATION_AMOUNT);
+        assertFalse(grant.disbursed);
+        assertEq(grant.proposedAt, block.number);
+    }
+
+    // ---------------------------------------------------------------------
+    // multiple grant proposals
+    // ---------------------------------------------------------------------
+
+    function _twoProposals() internal returns (DisintermediatedGrants.GrantProposal[] memory proposals) {
+        uint256 donationAId = _defaultDonation();
+        uint256 donationBId = _defaultDonation();
+        proposals = new DisintermediatedGrants.GrantProposal[](2);
+        proposals[0] = _proposal(donationAId, bob, TEST_DONATION_AMOUNT);
+        proposals[1] = _proposal(donationBId, bob, TEST_DONATION_AMOUNT);
+    }
+
+    function test_MultipleGrantProposals_CannotBeCreatedByNonMultisigAccounts() public {
+        DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not the multisig"));
+        dg.proposeGrants(proposals);
+    }
+
+    function test_MultipleGrantProposals_CanBeCreatedByMultisig() public {
+        DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
+        uint256 grantCount = dg.grantCount();
+
+        for (uint256 i = 0; i < proposals.length; i++) {
+            vm.expectEmit(address(dg));
+            emit DisintermediatedGrants.ProposeGrant(
+                DisintermediatedGrants.Grant({
+                    donationId: proposals[i].donationId,
+                    recipient: proposals[i].recipient,
+                    amount: proposals[i].amount,
+                    disbursed: false,
+                    proposedAt: block.number
+                })
+            );
+        }
+        vm.prank(multisig);
+        dg.proposeGrants(proposals);
+
+        assertEq(dg.grantCount(), grantCount + 2);
+        assertEq(_grant(grantCount).proposedAt, block.number);
+        assertEq(_grant(grantCount + 1).proposedAt, block.number);
+    }
+
+    // ---------------------------------------------------------------------
+    // grant disbursals
+    // ---------------------------------------------------------------------
+
+    /// @dev Donation + proposal by alice to bob, with the grace period already over.
+    function _disbursableGrant() internal returns (uint256 grantId) {
+        uint256 donationId = _defaultDonation();
+        grantId = _propose(donationId, bob, TEST_DONATION_AMOUNT);
+        vm.roll(block.number + TEST_GRACE_PERIOD);
+    }
+
+    function test_GrantDisbursals_FailIfGrantHasAlreadyBeenDisbursed() public {
+        uint256 grantId = _disbursableGrant();
+        dg.disburseGrant(grantId);
+        vm.prank(bob);
+        vm.expectRevert(bytes("grant has already been disbursed"));
+        dg.disburseGrant(grantId);
+    }
+
+    function test_GrantDisbursals_FailIfGrantDoesNotExist() public {
+        vm.prank(bob);
+        vm.expectRevert(bytes("grant does not exist"));
+        dg.disburseGrant(404);
+    }
+
+    /// @dev Unreachable through the public API: `proposeGrant` only accepts existing donations,
+    /// and `donationCount` never decreases. Needs the harness to write the grant directly.
+    function test_GrantDisbursals_FailIfDonationDoesNotExist_UnreachableState() public {
+        DisintermediatedGrantsHarness harness = new DisintermediatedGrantsHarness(multisig, MAX_DONATION_GRACE_PERIOD);
+        harness.exposed_setGrant(
+            0,
+            DisintermediatedGrants.Grant({
+                donationId: 404,
+                recipient: bob,
+                amount: TEST_DONATION_AMOUNT,
+                disbursed: false,
+                proposedAt: 0
+            })
+        );
+        vm.prank(bob);
+        vm.expectRevert(bytes("donation does not exist"));
+        harness.disburseGrant(0);
+    }
+
+    function test_GrantDisbursals_FailIfDonationGracePeriodHasNotEnded() public {
+        uint256 donationId = _defaultDonation();
+        uint256 grantId = _propose(donationId, bob, TEST_DONATION_AMOUNT);
+        vm.prank(bob);
+        vm.expectRevert(bytes("donation grace period has not ended"));
+        dg.disburseGrant(grantId);
+    }
+
+    function test_GrantDisbursals_FailIfDonorHasRemovedAllowance() public {
+        uint256 grantId = _disbursableGrant();
+        vm.prank(alice);
+        token.approve(address(dg), 0);
+        vm.expectRevert(bytes("insufficient donor allowance"));
+        dg.disburseGrant(grantId);
+    }
+
+    function test_GrantDisbursals_FailIfDonationExceedsDonorBalance() public {
+        uint256 donorBalance = token.balanceOf(alice);
+        uint256 donationId = _donate(alice, donorBalance, TEST_GRACE_PERIOD);
+        vm.prank(alice);
+        assertTrue(token.transfer(bob, donorBalance));
+        uint256 grantId = _propose(donationId, bob, donorBalance);
+        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.prank(bob);
+        vm.expectRevert(bytes("insufficient donor balance"));
+        dg.disburseGrant(grantId);
+    }
+
+    function test_GrantDisbursals_FailIfContractHasRetired() public {
+        uint256 grantId = _disbursableGrant();
+        _retire();
+        vm.prank(bob);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.disburseGrant(grantId);
+    }
+
+    function test_GrantDisbursals_TransferGrantAmountToRecipient() public {
+        uint256 grantId = _disbursableGrant();
+        uint256 recipientBalance = token.balanceOf(bob);
+        DisintermediatedGrants.Grant memory expected = _grant(grantId);
+        expected.disbursed = true;
+
+        vm.expectEmit(address(dg));
+        emit DisintermediatedGrants.DisburseGrant(expected);
+        vm.expectEmit(address(token));
+        emit IERC20.Transfer(alice, bob, expected.amount);
+        vm.prank(bob);
+        dg.disburseGrant(grantId);
+
+        assertTrue(_grant(grantId).disbursed);
+        assertEq(token.balanceOf(bob), recipientBalance + expected.amount);
+    }
+
+    // ---------------------------------------------------------------------
+    // retirement
+    // ---------------------------------------------------------------------
+
+    function test_Retirement_CannotBeImposedByNonMultisig() public {
+        vm.prank(eve);
+        vm.expectRevert(bytes("caller is not the multisig"));
+        dg.retire();
+    }
+
+    function test_Retirement_CannotBeImposedIfContractHasAlreadyRetired() public {
+        _retire();
+        vm.prank(multisig);
+        vm.expectRevert(bytes("contract has retired"));
+        dg.retire();
+    }
+
+    function test_Retirement_CanBeImposedByMultisig() public {
+        vm.expectEmit(address(dg));
+        emit DisintermediatedGrants.Retire();
+        vm.prank(multisig);
+        dg.retire();
+        assertTrue(dg.retired());
+    }
+
+    // ---------------------------------------------------------------------
+    // native transfers
+    // ---------------------------------------------------------------------
+
+    function test_NativeTransfers_NotPermitted() public {
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        (bool success, bytes memory revertData) = address(dg).call{value: 100}("");
+        assertFalse(success);
+        assertEq(revertData, abi.encodeWithSignature("Error(string)", "deposits not permitted"));
+        assertEq(address(dg).balance, 0);
+    }
+}
