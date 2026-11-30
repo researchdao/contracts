@@ -188,7 +188,7 @@ contract DisintermediatedGrants {
 
     /// @notice Proposes several grants at once, all or nothing. Only the multisig can call this.
     function proposeGrants(GrantProposal[] calldata _grantProposals) external whenNotRetired onlyMultisig {
-        for (uint16 i = 0; i < _grantProposals.length; i++) {
+        for (uint256 i = 0; i < _grantProposals.length; i++) {
             _proposeGrant(_grantProposals[i]);
         }
     }
