@@ -42,6 +42,25 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         assertTrue(_grant(grantId).disbursed);
     }
 
+    /// @dev Documented limitation: blocking a grant doesn't cancel it. Approving the same token for a new
+    /// donation revives the old grant, which anyone can then pay out of the new allowance first.
+    function test_EndToEnd_BlockedGrantRevivesWhenDonorApprovesForNewDonation() public {
+        uint256 blockedGrantId = _propose(_defaultDonation(), eve, TEST_DONATION_AMOUNT);
+        vm.roll(block.number + TEST_GRACE_PERIOD);
+        vm.prank(alice);
+        token.approve(address(dg), 0);
+
+        // Later, alice donates again, intending the funds for bob.
+        uint256 newGrantId = _propose(_defaultDonation(), bob, TEST_DONATION_AMOUNT);
+        vm.roll(block.number + TEST_GRACE_PERIOD);
+
+        dg.disburseGrant(blockedGrantId);
+        assertEq(token.balanceOf(eve), 2 * TEST_DONATION_AMOUNT);
+
+        vm.expectRevert(bytes("insufficient donor balance"));
+        dg.disburseGrant(newGrantId);
+    }
+
     // ---------------------------------------------------------------------
     // Boundaries
     // ---------------------------------------------------------------------

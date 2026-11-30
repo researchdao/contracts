@@ -279,6 +279,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
 
     function test_GrantDisbursals_TransferGrantAmountToRecipient() public {
         uint256 grantId = _disbursableGrant();
+        uint256 donorBalance = token.balanceOf(alice);
         uint256 recipientBalance = token.balanceOf(bob);
         DisintermediatedGrants.Grant memory expected = _grant(grantId);
         expected.disbursed = true;
@@ -291,6 +292,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         dg.disburseGrant(grantId);
 
         assertTrue(_grant(grantId).disbursed);
+        assertEq(token.balanceOf(alice), donorBalance - expected.amount);
         assertEq(token.balanceOf(bob), recipientBalance + expected.amount);
     }
 
