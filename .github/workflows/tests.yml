@@ -27,7 +27,9 @@ jobs:
       run: forge fmt --check
     - name: Build
       run: forge build --sizes
-    - name: Run tests
+    - name: Run tests & check gas snapshots
       run: forge test -vvv
+      env:
+        FORGE_SNAPSHOT_CHECK: true
     - name: Check coverage
       run: script/check-coverage.sh

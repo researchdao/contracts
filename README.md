@@ -31,7 +31,7 @@ git submodule update --init --recursive
 ```
 
 - Build: `forge build`
-- Test: `forge test`
+- Test: `forge test`. This also updates the gas snapshots in `snapshots/`, which CI checks; commit any change to them.
 - Format: `forge fmt` (CI runs `forge fmt --check`)
 - Coverage (must be 100% on every metric): `script/check-coverage.sh`
 

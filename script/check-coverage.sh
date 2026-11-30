@@ -4,7 +4,8 @@
 # Extra arguments go to `forge coverage`.
 set -euo pipefail
 
-report=$(forge coverage --report summary --no-match-coverage '(^|/)(test|script|lib)/' "$@")
+# Coverage instrumentation changes gas costs, so don't overwrite the gas snapshots.
+report=$(FORGE_SNAPSHOT_EMIT=false forge coverage --report summary --no-match-coverage '(^|/)(test|script|lib)/' "$@")
 echo "$report"
 
 rows=$(grep -E '^\| contracts/' <<<"$report" || true)
