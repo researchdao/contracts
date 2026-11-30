@@ -61,6 +61,7 @@ contract DisintermediatedGrants {
     }
 
     constructor(address _multisig, uint32 _maxDonationGracePeriod) {
+        require(_multisig != address(0), "multisig cannot be the zero address");
         retired = false;
         multisig = _multisig;
         maxDonationGracePeriod = _maxDonationGracePeriod;

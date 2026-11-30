@@ -9,6 +9,21 @@ import {DisintermediatedGrantsSetup} from "./utils/DisintermediatedGrantsSetup.s
 /// @dev Port of the original Hardhat test suite. Test names mirror its `describe`/`it` names.
 contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     // ---------------------------------------------------------------------
+    // deployment
+    // ---------------------------------------------------------------------
+
+    function test_Deployment_FailsIfMultisigIsZeroAddress() public {
+        vm.expectRevert(bytes("multisig cannot be the zero address"));
+        new DisintermediatedGrants(address(0), MAX_DONATION_GRACE_PERIOD);
+    }
+
+    function test_Deployment_SetsMultisigAndMaxGracePeriod() public view {
+        assertEq(dg.multisig(), multisig);
+        assertEq(dg.maxDonationGracePeriod(), MAX_DONATION_GRACE_PERIOD);
+        assertFalse(dg.retired());
+    }
+
+    // ---------------------------------------------------------------------
     // donors
     // ---------------------------------------------------------------------
 
