@@ -2,6 +2,7 @@
 pragma solidity ^0.8.27;
 
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {DisintermediatedGrants} from "../contracts/DisintermediatedGrants.sol";
 import {DisintermediatedGrantsSetup} from "./utils/DisintermediatedGrantsSetup.sol";
 import {FalseReturningERC20, MockTokenBase, NoReturnERC20, ReentrantERC20} from "./mocks/NonStandardERC20s.sol";
 
@@ -59,7 +60,7 @@ contract DisintermediatedGrantsTokensTest is DisintermediatedGrantsSetup {
         assertFalse(reentrantToken.reentrySucceeded());
         assertEq(
             reentrantToken.reentryRevertData(),
-            abi.encodeWithSignature("Error(string)", "grant has already been disbursed")
+            abi.encodeWithSelector(DisintermediatedGrants.GrantAlreadyDisbursed.selector)
         );
         assertEq(reentrantToken.balanceOf(bob), 40);
         assertEq(reentrantToken.balanceOf(alice), TEST_DONATION_AMOUNT - 40);

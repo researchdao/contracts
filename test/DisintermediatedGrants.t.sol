@@ -12,7 +12,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     // ---------------------------------------------------------------------
 
     function test_Deployment_FailsIfMultisigIsZeroAddress() public {
-        vm.expectRevert(bytes("multisig cannot be the zero address"));
+        vm.expectRevert(DisintermediatedGrants.MultisigIsZeroAddress.selector);
         new DisintermediatedGrants(address(0), MAX_DONATION_GRACE_PERIOD);
     }
 
@@ -29,14 +29,14 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     function test_Donors_CannotBeWhitelistedByNonMultisig() public {
         assertFalse(dg.donorWhitelisted(alice));
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not the multisig"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotMultisig.selector);
         dg.whitelistDonor(eve);
     }
 
     function test_Donors_CannotBeWhitelistedIfContractHasRetired() public {
         _retire();
         vm.prank(multisig);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.whitelistDonor(alice);
     }
 
@@ -55,7 +55,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
 
     function test_Donations_CannotBeMadeByNonWhitelistedDonors() public {
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not whitelisted donor"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotWhitelistedDonor.selector);
         dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
     }
 
@@ -64,7 +64,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 donationAmount = token.balanceOf(alice) + 1;
         vm.startPrank(alice);
         token.approve(address(dg), donationAmount);
-        vm.expectRevert(bytes("insufficient balance to cover commitment amount"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientBalanceForCommitment.selector);
         dg.donate(address(token), donationAmount, TEST_GRACE_PERIOD);
         vm.stopPrank();
     }
@@ -74,7 +74,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 donorBalance = token.balanceOf(alice);
         vm.startPrank(alice);
         token.approve(address(dg), donorBalance - 1);
-        vm.expectRevert(bytes("insufficient allowance to cover commitment amount"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientAllowanceForCommitment.selector);
         dg.donate(address(token), donorBalance, TEST_GRACE_PERIOD);
         vm.stopPrank();
     }
@@ -82,7 +82,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     function test_Donations_FailIfCommitmentIsZero() public {
         _whitelist(alice);
         vm.prank(alice);
-        vm.expectRevert(bytes("commitment amount cannot be zero"));
+        vm.expectRevert(DisintermediatedGrants.CommitmentIsZero.selector);
         dg.donate(address(token), 0, TEST_GRACE_PERIOD);
     }
 
@@ -90,14 +90,14 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         _whitelist(alice);
         uint32 gracePeriod = dg.maxDonationGracePeriod() + 1;
         vm.prank(alice);
-        vm.expectRevert(bytes("withdrawal grace period is too long"));
+        vm.expectRevert(DisintermediatedGrants.GracePeriodTooLong.selector);
         dg.donate(address(token), TEST_DONATION_AMOUNT, gracePeriod);
     }
 
     function test_Donations_FailIfContractHasRetired() public {
         _retire();
         vm.prank(alice);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.donate(address(token), TEST_DONATION_AMOUNT, TEST_GRACE_PERIOD);
     }
 
@@ -132,27 +132,27 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     function test_GrantProposals_CannotBeCreatedByNonMultisig() public {
         uint256 donationId = _defaultDonation();
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not the multisig"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotMultisig.selector);
         dg.proposeGrant(_proposal(donationId, eve, TEST_DONATION_AMOUNT));
     }
 
     function test_GrantProposals_FailIfDonationDoesNotExist() public {
         vm.prank(multisig);
-        vm.expectRevert(bytes("donation does not exist"));
+        vm.expectRevert(DisintermediatedGrants.DonationDoesNotExist.selector);
         dg.proposeGrant(_proposal(404, eve, TEST_DONATION_AMOUNT));
     }
 
     function test_GrantProposals_FailIfRecipientIsZeroAddress() public {
         uint256 donationId = _defaultDonation();
         vm.prank(multisig);
-        vm.expectRevert(bytes("recipient cannot be the zero address"));
+        vm.expectRevert(DisintermediatedGrants.RecipientIsZeroAddress.selector);
         dg.proposeGrant(_proposal(donationId, address(0), TEST_DONATION_AMOUNT));
     }
 
     function test_GrantProposals_FailIfAmountIsZero() public {
         uint256 donationId = _defaultDonation();
         vm.prank(multisig);
-        vm.expectRevert(bytes("grant amount cannot be zero"));
+        vm.expectRevert(DisintermediatedGrants.GrantAmountIsZero.selector);
         dg.proposeGrant(_proposal(donationId, bob, 0));
     }
 
@@ -160,7 +160,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
         proposals[1].amount = 0;
         vm.prank(multisig);
-        vm.expectRevert(bytes("grant amount cannot be zero"));
+        vm.expectRevert(DisintermediatedGrants.GrantAmountIsZero.selector);
         dg.proposeGrants(proposals);
         assertEq(dg.grantCount(), 0);
     }
@@ -169,7 +169,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 donationId = _defaultDonation();
         _retire();
         vm.prank(multisig);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.proposeGrant(_proposal(donationId, bob, TEST_DONATION_AMOUNT));
     }
 
@@ -212,13 +212,13 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
     function test_MultipleGrantProposals_CannotBeCreatedByNonMultisigAccounts() public {
         DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not the multisig"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotMultisig.selector);
         dg.proposeGrants(proposals);
     }
 
     function test_MultipleGrantProposals_EmptyBatchCannotBeSubmittedByNonMultisig() public {
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not the multisig"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotMultisig.selector);
         dg.proposeGrants(new DisintermediatedGrants.GrantProposal[](0));
     }
 
@@ -226,14 +226,14 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         DisintermediatedGrants.GrantProposal[] memory proposals = _twoProposals();
         _retire();
         vm.prank(multisig);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.proposeGrants(proposals);
     }
 
     function test_MultipleGrantProposals_EmptyBatchFailsIfContractHasRetired() public {
         _retire();
         vm.prank(multisig);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.proposeGrants(new DisintermediatedGrants.GrantProposal[](0));
     }
 
@@ -274,13 +274,13 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = _disbursableGrant();
         dg.disburseGrant(grantId);
         vm.prank(bob);
-        vm.expectRevert(bytes("grant has already been disbursed"));
+        vm.expectRevert(DisintermediatedGrants.GrantAlreadyDisbursed.selector);
         dg.disburseGrant(grantId);
     }
 
     function test_GrantDisbursals_FailIfGrantDoesNotExist() public {
         vm.prank(bob);
-        vm.expectRevert(bytes("grant does not exist"));
+        vm.expectRevert(DisintermediatedGrants.GrantDoesNotExist.selector);
         dg.disburseGrant(404);
     }
 
@@ -288,7 +288,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 donationId = _defaultDonation();
         uint256 grantId = _propose(donationId, bob, TEST_DONATION_AMOUNT);
         vm.prank(bob);
-        vm.expectRevert(bytes("donation grace period has not ended"));
+        vm.expectRevert(DisintermediatedGrants.GracePeriodHasNotEnded.selector);
         dg.disburseGrant(grantId);
     }
 
@@ -296,7 +296,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = _disbursableGrant();
         vm.prank(alice);
         token.approve(address(dg), 0);
-        vm.expectRevert(bytes("insufficient donor allowance"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientDonorAllowance.selector);
         dg.disburseGrant(grantId);
     }
 
@@ -308,7 +308,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = _propose(donationId, bob, donorBalance);
         vm.warp(block.timestamp + TEST_GRACE_PERIOD);
         vm.prank(bob);
-        vm.expectRevert(bytes("insufficient donor balance"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientDonorBalance.selector);
         dg.disburseGrant(grantId);
     }
 
@@ -316,7 +316,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         uint256 grantId = _disbursableGrant();
         _retire();
         vm.prank(bob);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.disburseGrant(grantId);
     }
 
@@ -345,14 +345,14 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
 
     function test_Retirement_CannotBeImposedByNonMultisig() public {
         vm.prank(eve);
-        vm.expectRevert(bytes("caller is not the multisig"));
+        vm.expectRevert(DisintermediatedGrants.CallerIsNotMultisig.selector);
         dg.retire();
     }
 
     function test_Retirement_CannotBeImposedIfContractHasAlreadyRetired() public {
         _retire();
         vm.prank(multisig);
-        vm.expectRevert(bytes("contract has retired"));
+        vm.expectRevert(DisintermediatedGrants.ContractHasRetired.selector);
         dg.retire();
     }
 
@@ -373,7 +373,7 @@ contract DisintermediatedGrantsTest is DisintermediatedGrantsSetup {
         vm.prank(alice);
         (bool success, bytes memory revertData) = address(dg).call{value: 100}("");
         assertFalse(success);
-        assertEq(revertData, abi.encodeWithSignature("Error(string)", "deposits not permitted"));
+        assertEq(revertData, abi.encodeWithSelector(DisintermediatedGrants.DepositsNotPermitted.selector));
         assertEq(address(dg).balance, 0);
     }
 }

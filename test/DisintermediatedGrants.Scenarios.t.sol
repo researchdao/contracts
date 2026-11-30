@@ -32,7 +32,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
 
         vm.prank(alice);
         token.approve(address(dg), 0);
-        vm.expectRevert(bytes("insufficient donor allowance"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientDonorAllowance.selector);
         dg.disburseGrant(grantId);
 
         // A pending grant becomes payable again as soon as the allowance is restored.
@@ -57,7 +57,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         dg.disburseGrant(blockedGrantId);
         assertEq(token.balanceOf(eve), 2 * TEST_DONATION_AMOUNT);
 
-        vm.expectRevert(bytes("insufficient donor balance"));
+        vm.expectRevert(DisintermediatedGrants.InsufficientDonorBalance.selector);
         dg.disburseGrant(newGrantId);
     }
 
@@ -70,7 +70,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         uint256 proposedAt = block.timestamp;
 
         vm.warp(proposedAt + TEST_GRACE_PERIOD - 1);
-        vm.expectRevert(bytes("donation grace period has not ended"));
+        vm.expectRevert(DisintermediatedGrants.GracePeriodHasNotEnded.selector);
         dg.disburseGrant(grantId);
 
         vm.warp(proposedAt + TEST_GRACE_PERIOD);
@@ -120,7 +120,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         _whitelist(alice);
         vm.startPrank(alice);
         token.approve(address(dg), TEST_DONATION_AMOUNT);
-        vm.expectRevert(bytes("withdrawal grace period is too long"));
+        vm.expectRevert(DisintermediatedGrants.GracePeriodTooLong.selector);
         dg.donate(address(token), TEST_DONATION_AMOUNT, _gracePeriod);
         vm.stopPrank();
         assertEq(dg.donationCount(), 0);
@@ -139,11 +139,11 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
         token.approve(address(dg), _allowance);
 
         if (_commitment == 0) {
-            vm.expectRevert(bytes("commitment amount cannot be zero"));
+            vm.expectRevert(DisintermediatedGrants.CommitmentIsZero.selector);
         } else if (_balance < _commitment) {
-            vm.expectRevert(bytes("insufficient balance to cover commitment amount"));
+            vm.expectRevert(DisintermediatedGrants.InsufficientBalanceForCommitment.selector);
         } else if (_allowance < _commitment) {
-            vm.expectRevert(bytes("insufficient allowance to cover commitment amount"));
+            vm.expectRevert(DisintermediatedGrants.InsufficientAllowanceForCommitment.selector);
         }
         dg.donate(address(token), _commitment, TEST_GRACE_PERIOD);
         vm.stopPrank();
@@ -160,7 +160,7 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
 
         vm.warp(block.timestamp + _secondsElapsed);
         if (_secondsElapsed < _gracePeriod) {
-            vm.expectRevert(bytes("donation grace period has not ended"));
+            vm.expectRevert(DisintermediatedGrants.GracePeriodHasNotEnded.selector);
         }
         dg.disburseGrant(grantId);
         assertEq(_grant(grantId).disbursed, _secondsElapsed >= _gracePeriod);
@@ -184,9 +184,9 @@ contract DisintermediatedGrantsScenariosTest is DisintermediatedGrantsSetup {
 
         bool payable_ = _balanceLeft >= _amount && _allowanceLeft >= _amount;
         if (_balanceLeft < _amount) {
-            vm.expectRevert(bytes("insufficient donor balance"));
+            vm.expectRevert(DisintermediatedGrants.InsufficientDonorBalance.selector);
         } else if (_allowanceLeft < _amount) {
-            vm.expectRevert(bytes("insufficient donor allowance"));
+            vm.expectRevert(DisintermediatedGrants.InsufficientDonorAllowance.selector);
         }
         dg.disburseGrant(grantId);
 

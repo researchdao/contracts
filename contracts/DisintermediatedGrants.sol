@@ -45,23 +45,41 @@ contract DisintermediatedGrants {
     event DisburseGrant(Grant grant);
     event Retire();
 
+    error MultisigIsZeroAddress();
+    error CallerIsNotMultisig();
+    error ContractHasRetired();
+    error CallerIsNotWhitelistedDonor();
+    error InsufficientBalanceForCommitment();
+    error InsufficientAllowanceForCommitment();
+    error CommitmentIsZero();
+    error GracePeriodTooLong();
+    error DonationDoesNotExist();
+    error RecipientIsZeroAddress();
+    error GrantAmountIsZero();
+    error GrantAlreadyDisbursed();
+    error GrantDoesNotExist();
+    error GracePeriodHasNotEnded();
+    error InsufficientDonorBalance();
+    error InsufficientDonorAllowance();
+    error DepositsNotPermitted();
+
     modifier whenNotRetired() {
-        require(!retired, "contract has retired");
+        require(!retired, ContractHasRetired());
         _;
     }
 
     modifier onlyWhitelistedDonor() {
-        require(donorWhitelisted[msg.sender], "caller is not whitelisted donor");
+        require(donorWhitelisted[msg.sender], CallerIsNotWhitelistedDonor());
         _;
     }
 
     modifier onlyMultisig() {
-        require(msg.sender == multisig, "caller is not the multisig");
+        require(msg.sender == multisig, CallerIsNotMultisig());
         _;
     }
 
     constructor(address _multisig, uint32 _maxDonationGracePeriod) {
-        require(_multisig != address(0), "multisig cannot be the zero address");
+        require(_multisig != address(0), MultisigIsZeroAddress());
         retired = false;
         multisig = _multisig;
         maxDonationGracePeriod = _maxDonationGracePeriod;
@@ -77,14 +95,12 @@ contract DisintermediatedGrants {
         whenNotRetired
         onlyWhitelistedDonor
     {
-        require(_commitmentAmount > 0, "commitment amount cannot be zero");
-        require(_gracePeriod <= maxDonationGracePeriod, "withdrawal grace period is too long");
-        require(
-            IERC20(_token).balanceOf(msg.sender) >= _commitmentAmount, "insufficient balance to cover commitment amount"
-        );
+        require(_commitmentAmount > 0, CommitmentIsZero());
+        require(_gracePeriod <= maxDonationGracePeriod, GracePeriodTooLong());
+        require(IERC20(_token).balanceOf(msg.sender) >= _commitmentAmount, InsufficientBalanceForCommitment());
         require(
             IERC20(_token).allowance(msg.sender, address(this)) >= _commitmentAmount,
-            "insufficient allowance to cover commitment amount"
+            InsufficientAllowanceForCommitment()
         );
 
         Donation memory donation = Donation({donor: msg.sender, token: _token, gracePeriod: _gracePeriod});
@@ -96,13 +112,13 @@ contract DisintermediatedGrants {
     }
 
     receive() external payable {
-        revert("deposits not permitted");
+        revert DepositsNotPermitted();
     }
 
     function proposeGrant(GrantProposal memory _grantProposal) public whenNotRetired onlyMultisig {
-        require(_grantProposal.donationId < donationCount, "donation does not exist");
-        require(_grantProposal.recipient != address(0), "recipient cannot be the zero address");
-        require(_grantProposal.amount > 0, "grant amount cannot be zero");
+        require(_grantProposal.donationId < donationCount, DonationDoesNotExist());
+        require(_grantProposal.recipient != address(0), RecipientIsZeroAddress());
+        require(_grantProposal.amount > 0, GrantAmountIsZero());
         Grant memory grant = Grant({
             donationId: _grantProposal.donationId,
             recipient: _grantProposal.recipient,
@@ -124,15 +140,15 @@ contract DisintermediatedGrants {
     }
 
     function disburseGrant(uint256 _grantId) external whenNotRetired {
-        require(_grantId < grantCount, "grant does not exist");
+        require(_grantId < grantCount, GrantDoesNotExist());
         Grant storage grant = grants[_grantId];
-        require(!grant.disbursed, "grant has already been disbursed");
+        require(!grant.disbursed, GrantAlreadyDisbursed());
         Donation storage donation = donations[grant.donationId];
-        require(block.timestamp >= grant.proposedAt + donation.gracePeriod, "donation grace period has not ended");
-        require(IERC20(donation.token).balanceOf(donation.donor) >= grant.amount, "insufficient donor balance");
+        require(block.timestamp >= grant.proposedAt + donation.gracePeriod, GracePeriodHasNotEnded());
+        require(IERC20(donation.token).balanceOf(donation.donor) >= grant.amount, InsufficientDonorBalance());
         require(
             IERC20(donation.token).allowance(donation.donor, address(this)) >= grant.amount,
-            "insufficient donor allowance"
+            InsufficientDonorAllowance()
         );
 
         grant.disbursed = true;
