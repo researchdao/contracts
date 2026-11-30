@@ -33,13 +33,14 @@ contract DisintermediatedGrants {
     /// @notice The longest grace period, in seconds, a donor can choose.
     uint32 public immutable maxDonationGracePeriod;
 
+    // `retired` and the counters share one storage slot, which nearly every call reads.
+
     /// @notice Whether the contract has been retired. Once retired, nothing can change any more.
     bool public retired;
-
     /// @notice The number of donations made; also the ID the next donation will get.
-    uint256 public donationCount = 0;
+    uint64 public donationCount;
     /// @notice The number of grants proposed; also the ID the next grant will get.
-    uint256 public grantCount = 0;
+    uint64 public grantCount;
 
     struct Donation {
         /// The donor, who grants are paid from.
@@ -135,7 +136,6 @@ contract DisintermediatedGrants {
     /// donations whose grants are payable as soon as they're proposed.
     constructor(address _multisig, uint32 _maxDonationGracePeriod) {
         require(_multisig != address(0), MultisigIsZeroAddress());
-        retired = false;
         multisig = _multisig;
         maxDonationGracePeriod = _maxDonationGracePeriod;
     }
