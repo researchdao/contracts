@@ -73,11 +73,12 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
         return recipients.length;
     }
 
-    /// @dev Everything about the contract a caller could change: counts, retirement, whitelist entries,
-    /// disbursal flags, and where the token's funds sit.
+    /// @dev Everything about the contract a caller could change: counts, retirement, whitelist entries, every field
+    /// of every donation and grant, and where the token's funds sit.
     function stateHash() public view returns (bytes32 hash) {
+        uint256 donationCount = dg.donationCount();
         uint256 grantCount = dg.grantCount();
-        hash = keccak256(abi.encode(dg.donationCount(), grantCount, dg.retired(), token.balanceOf(address(dg))));
+        hash = keccak256(abi.encode(donationCount, grantCount, dg.retired(), token.balanceOf(address(dg))));
         for (uint256 i = 0; i < donors.length; i++) {
             hash = keccak256(
                 abi.encode(
@@ -89,9 +90,14 @@ contract DisintermediatedGrantsHandler is CommonBase, StdUtils {
                 )
             );
         }
+        for (uint256 donationId = 0; donationId < donationCount; donationId++) {
+            (address donor, address donationToken, uint32 gracePeriod) = dg.donations(donationId);
+            hash = keccak256(abi.encode(hash, donor, donationToken, gracePeriod));
+        }
         for (uint256 grantId = 0; grantId < grantCount; grantId++) {
-            (,,, bool disbursed,) = dg.grants(grantId);
-            hash = keccak256(abi.encode(hash, disbursed));
+            (uint256 donationId, uint256 amount, address recipient, bool disbursed, uint64 proposedAt) =
+                dg.grants(grantId);
+            hash = keccak256(abi.encode(hash, donationId, amount, recipient, disbursed, proposedAt));
         }
     }
 
