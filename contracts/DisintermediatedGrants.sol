@@ -15,12 +15,16 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 /// 4. Once the grace period has passed since a proposal, anyone can disburse it, pulling the amount from the donor.
 ///
 /// During the grace period, a donor can stop payment by reducing or revoking their allowance, or moving the tokens.
+/// That transaction must be confirmed before the grace period ends: once a grant is payable, anyone who sees it pending
+/// can disburse the grant ahead of it.
 ///
 /// Limitations:
 /// - The commitment amount is checked when donating and emitted, but not stored or enforced. Grants are limited only
 ///   by the donor's balance and allowance at disbursal time.
 /// - Grants never expire and can't be cancelled. A grant blocked by revoking the allowance becomes payable again as
 ///   soon as the donor approves the same token, even for a new donation.
+/// - Proposals refer to donations by ID only. A proposal signed for an expected ID before the donation is confirmed
+///   can end up attached to another donor's donation.
 /// - Grants drawing on the same donor's funds are paid first come, first served.
 /// - Retiring the contract strands every pending grant.
 /// - Only standard ERC20 tokens are supported. Fee-on-transfer and rebasing tokens are not.
